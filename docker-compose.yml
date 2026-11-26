@@ -1,0 +1,60 @@
+# Allframes: the whole app with one command.
+#   docker compose up --build        then open http://localhost:3000
+# First build takes a while (it downloads ~1.2 GB of AI models once).
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: albums
+      POSTGRES_PASSWORD: albums
+      POSTGRES_DB: albums
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U albums"]
+      interval: 3s
+      retries: 30
+
+  worker:
+    image: allframes-worker
+    build: { context: ., dockerfile: ai-worker/Dockerfile }
+    environment:
+      WORKER_TOKEN: ${WORKER_TOKEN:-change-me-worker-token}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"]
+      interval: 5s
+      retries: 60
+
+  backend:
+    image: allframes-backend
+    build: { context: ., dockerfile: backend/Dockerfile }
+    depends_on:
+      db: { condition: service_healthy }
+      worker: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/albums
+      DB_USER: albums
+      DB_PASSWORD: albums
+      APP_STORAGE_DIR: /data
+      APP_AI_WORKER_URL: http://worker:8090
+      APP_AI_WORKER_TOKEN: ${WORKER_TOKEN:-change-me-worker-token}
+      APP_HMAC_SECRET: ${APP_HMAC_SECRET:-local-dev-secret-change-me-local-dev-secret}
+      APP_OTP_SENDER: console          # login codes are printed in the backend log (no SMS provider yet)
+    volumes: [photos:/data]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/actuator/health/readiness')"]
+      interval: 5s
+      retries: 60
+
+  web:
+    image: allframes-web
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args: { API_ORIGIN: "http://backend:8080" }
+    depends_on:
+      backend: { condition: service_healthy }
+    ports: ["3000:3000"]
+
+volumes:
+  db-data:
+  photos:

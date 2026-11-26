@@ -1,0 +1,50 @@
+{
+  "dataset": "/tmp/smoke",
+  "synthetic": true,
+  "albums": [
+    {
+      "album": "smoke_album",
+      "photos": 24,
+      "picked": 6,
+      "set_aside": 18,
+      "analysis_seconds": 8.1,
+      "chapters": [
+        "Everyone together"
+      ],
+      "overlap_per_photographer": {
+        "A": 1.0,
+        "B": 1.0
+      },
+      "overlap": 1.0,
+      "human_ceiling": 1.0,
+      "overlap_vs_ceiling": 1.0,
+      "blur_false_reject": 0.0,
+      "dup_recall": 1.0,
+      "dup_precision": 1.0,
+      "blurry_recall": 1.0,
+      "too_dark_recall": 1.0
+    }
+  ],
+  "summary": {
+    "overlap": 1.0,
+    "human_ceiling": 1.0,
+    "overlap_vs_ceiling": 1.0,
+    "dup_precision": 1.0,
+    "dup_recall": 1.0,
+    "blur_false_reject": 0.0,
+    "blurry_recall": 1.0,
+    "too_dark_recall": 1.0,
+    "eyes_closed_recall": null
+  },
+  "thresholds": {
+    "overlap_vs_ceiling": 0.7,
+    "dup_precision": 0.95,
+    "dup_recall": 0.85,
+    "blur_false_reject": 0.03
+  },
+  "pass": {
+    "pick_overlap": true,
+    "duplicates": true,
+    "blur_false_rejects": true
+  }
+}

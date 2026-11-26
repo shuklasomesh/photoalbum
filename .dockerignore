@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/target
+**/__pycache__
+**/.pytest_cache
+ai-worker/models
+backend/data
+docs
+.git

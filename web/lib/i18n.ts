@@ -1,0 +1,123 @@
+"use client";
+import { useEffect, useState } from "react";
+import { safeGet, safeSet } from "./api";
+
+export type Lang = "en" | "hi";
+
+const dict = {
+  en: {
+    switchLang: "हिन्दी",
+    guestTitle: "Add your photos",
+    guestAlbum: "Album",
+    attest: "I have the right to share these photos, and I am okay with the album's family seeing them.",
+    choose: "Choose photos",
+    chooseMore: "Add more photos",
+    uploading: "Uploading…",
+    done: "Done",
+    failed: "Failed. Tap to retry",
+    retry: "Try again",
+    thanks: "Thank you! Your photos were added.",
+    count: (n: number, total: number) => `${n} of ${total} uploaded`,
+    unsupported: "Only photos (JPEG, PNG, WebP, HEIC) can be added.",
+    linkBad: "This link is not available any more. Ask the person who shared it for a new one.",
+    receiveTitle: "Photos for you",
+    saveBtn: "Save photos to my phone",
+    saveNext: (a: number, b: number) => `Save photos ${a}–${b}`,
+    saving: "Getting photos ready…",
+    allSaved: "All photos saved",
+    saved: "Saved! Check your Photos or Gallery.",
+    zipBtn: "Download all as a file instead",
+    photos: (n: number) => `${n} photos`,
+    cancelled: "Cancelled. Tap the button to try again.",
+    shareUnsupported: "Your phone cannot save many photos at once. Use the download button below.",
+    loading: "Loading…",
+    invited: "You're invited to add photos",
+    noApp: "No app. No sign-up. Originals are kept.",
+    confirmFirst: "First, tick the box above",
+    tapToSave: "One tap. Photos go to your Gallery.",
+    cameraTitle: "Party Camera",
+    cameraSub: (n: number) => `A ${n}-shot film camera. Your photos develop tomorrow at 9:00 AM.`,
+    openCamera: "Open the party camera",
+    shotsLeft: "shots left",
+    takePhoto: "Take photo",
+    noPeeking: "No peeking. Film develops tomorrow.",
+    rollFinished: "Roll finished!",
+    rollDevelops: "Your shots develop tomorrow at 9:00 AM.",
+    cameraDenied: "Please allow camera access to use the party camera.",
+    cameraUnsupported: "This browser can't open the camera. You can still add photos from your gallery.",
+    myRoll: "My roll",
+    rollStatus: (taken: number, total: number) => `${taken} of ${total} shots taken`,
+    developsAt: (time: string) => `Develops ${time}`,
+    developing: "Your film is developing…",
+    developed: "Your roll is ready!",
+    watchAlbum: "Watch the album",
+    bestMoments: (n: number) => `${n} best moments, picked for you`,
+    saveBest: (n: number) => `Save the ${n} best photos`,
+    saveAllInstead: (n: number) => `Save all ${n} photos instead`,
+    saveBestInstead: (n: number) => `Save just the ${n} best`,
+  },
+  hi: {
+    switchLang: "English",
+    guestTitle: "अपनी फ़ोटो जोड़ें",
+    guestAlbum: "एल्बम",
+    attest: "मुझे इन फ़ोटो को साझा करने का अधिकार है, और एल्बम के परिवार के इन्हें देखने से मुझे कोई आपत्ति नहीं है।",
+    choose: "फ़ोटो चुनें",
+    chooseMore: "और फ़ोटो जोड़ें",
+    uploading: "अपलोड हो रहा है…",
+    done: "हो गया",
+    failed: "नहीं हो सका। फिर से दबाएँ",
+    retry: "फिर कोशिश करें",
+    thanks: "धन्यवाद! आपकी फ़ोटो जुड़ गईं।",
+    count: (n: number, total: number) => `${total} में से ${n} अपलोड हुईं`,
+    unsupported: "सिर्फ़ फ़ोटो (JPEG, PNG, WebP, HEIC) जोड़ी जा सकती हैं।",
+    linkBad: "यह लिंक अब उपलब्ध नहीं है। जिसने भेजा था उनसे नया लिंक माँगें।",
+    receiveTitle: "आपके लिए फ़ोटो",
+    saveBtn: "फ़ोटो फ़ोन में सेव करें",
+    saveNext: (a: number, b: number) => `फ़ोटो ${a}–${b} सेव करें`,
+    saving: "फ़ोटो तैयार हो रही हैं…",
+    allSaved: "सारी फ़ोटो सेव हो गईं",
+    saved: "सेव हो गईं! अपनी Photos या Gallery देखें।",
+    zipBtn: "इसके बजाय सब एक फ़ाइल में डाउनलोड करें",
+    photos: (n: number) => `${n} फ़ोटो`,
+    cancelled: "रद्द हुआ। फिर से बटन दबाएँ।",
+    shareUnsupported: "आपका फ़ोन एक साथ कई फ़ोटो सेव नहीं कर सकता। नीचे का डाउनलोड बटन इस्तेमाल करें।",
+    loading: "लोड हो रहा है…",
+    invited: "आपको फ़ोटो जोड़ने के लिए बुलाया गया है",
+    noApp: "कोई ऐप नहीं। कोई साइन-अप नहीं। असली फ़ोटो सुरक्षित रहती हैं।",
+    confirmFirst: "पहले ऊपर वाले बॉक्स पर टिक करें",
+    tapToSave: "एक बार दबाएँ। फ़ोटो आपकी गैलरी में चली जाएँगी।",
+    cameraTitle: "पार्टी कैमरा",
+    cameraSub: (n: number) => `${n} फ़ोटो वाला फ़िल्म कैमरा। आपकी फ़ोटो कल सुबह 9 बजे धुलेंगी।`,
+    openCamera: "पार्टी कैमरा खोलें",
+    shotsLeft: "फ़ोटो बाकी",
+    takePhoto: "फ़ोटो लें",
+    noPeeking: "झाँकना मना है। फ़िल्म कल धुलेगी।",
+    rollFinished: "रोल पूरा हुआ!",
+    rollDevelops: "आपकी फ़ोटो कल सुबह 9 बजे धुलेंगी।",
+    cameraDenied: "पार्टी कैमरे के लिए कैमरा की अनुमति दें।",
+    cameraUnsupported: "यह ब्राउज़र कैमरा नहीं खोल सकता। आप गैलरी से फ़ोटो जोड़ सकते हैं।",
+    myRoll: "मेरा रोल",
+    rollStatus: (taken: number, total: number) => `${total} में से ${taken} फ़ोटो ली गईं`,
+    developsAt: (time: string) => `${time} धुलेंगी`,
+    developing: "आपकी फ़िल्म धुल रही है…",
+    developed: "आपका रोल तैयार है!",
+    watchAlbum: "एल्बम देखें",
+    bestMoments: (n: number) => `${n} सबसे अच्छे पल, आपके लिए चुने गए`,
+    saveBest: (n: number) => `${n} सबसे अच्छी फ़ोटो सेव करें`,
+    saveAllInstead: (n: number) => `इसके बजाय सारी ${n} फ़ोटो सेव करें`,
+    saveBestInstead: (n: number) => `सिर्फ़ ${n} सबसे अच्छी`,
+  },
+} as const;
+
+export type Dict = (typeof dict)["en"];
+
+export function useLang() {
+  const [lang, setLang] = useState<Lang>("en");
+  useEffect(() => {
+    const saved = safeGet("lang") as Lang | null;
+    if (saved === "en" || saved === "hi") { setLang(saved); return; }
+    if (typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("hi")) setLang("hi");
+  }, []);
+  const toggle = () => { const n = lang === "en" ? "hi" : "en"; setLang(n); safeSet("lang", n); };
+  return { lang, t: dict[lang] as Dict, toggle };
+}

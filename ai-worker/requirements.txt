@@ -1,0 +1,11 @@
+# Each dependency is needed: ONNX inference, image I/O (incl. iPhone HEIC), face detection, HTTP API.
+fastapi==0.115.*
+uvicorn==0.32.*
+python-multipart==0.0.*
+onnxruntime==1.20.*
+numpy>=1.26
+pillow>=10.4
+pillow-heif>=0.18
+opencv-python-headless>=4.9
+tokenizers>=0.20
+mediapipe>=0.10

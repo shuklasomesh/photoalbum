@@ -1,0 +1,68 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16   # M3 needs the vector extension
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: albums_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      - name: Image tooling (libvips + HEVC decoder for HEIC)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libvips42t64 libheif-plugin-libde265
+          pip install pyvips
+      - name: Test
+        working-directory: backend
+        env:
+          TEST_DB_URL: jdbc:postgresql://localhost:5432/albums_test
+          TEST_DB_USER: postgres
+          TEST_DB_PASSWORD: postgres
+        run: mvn -B verify
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - working-directory: infra/terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false
+          terraform validate
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json }
+      - working-directory: web
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+  ai-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with: { path: ai-worker/models, key: onnx-models-v2 }
+      - working-directory: ai-worker
+        run: |
+          sudo apt-get update && sudo apt-get install -y libegl1 libgles2   # MediaPipe needs EGL even on CPU
+          pip install -r requirements.txt pytest httpx
+          python download_models.py
+          python -m pytest -q tests

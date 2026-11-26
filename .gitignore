@@ -1,0 +1,18 @@
+target/
+node_modules/
+.terraform/
+*.tfstate*
+*.tfvars
+.env
+.idea/
+web/.next/
+web/next-env.d.ts
+web/tsconfig.tsbuildinfo
+backend/data/
+backend/target/
+docs/report/
+docs/screenshots/
+docs/preview/
+docs/*.pdf
+# Group-photo test fixture: kept local only (see ai-worker/tests/fixtures/README.md)
+ai-worker/tests/fixtures/faces.jpg

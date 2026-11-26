@@ -1,0 +1,74 @@
+spring:
+  servlet:
+    multipart:
+      max-file-size: 41MB
+      max-request-size: 42MB
+  application:
+    name: album-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/albums}
+    username: ${DB_USER:albums}
+    password: ${DB_PASSWORD:albums}
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true          # /actuator/health/liveness and /readiness
+      show-details: never
+
+app:
+  # Secret used to HMAC phone numbers, OTPs and session tokens. MUST be set in prod.
+  hmac-secret: ${APP_HMAC_SECRET:dev-only-change-me-dev-only-change-me}
+  otp:
+    sender: ${APP_OTP_SENDER:console}   # console (dev only) | none
+    length: 6
+    ttl-seconds: 300
+    max-attempts: 5
+    max-requests-per-window: 3
+    window-seconds: 600
+  session:
+    ttl-days: 30
+  consent:
+    adult-text-version: adult-v1
+  storage:
+    local-dir: ${APP_STORAGE_DIR:./data}
+  upload:
+    max-bytes: 41943040          # 40 MB per photo (48MP JPEGs are ~10-20 MB)
+    max-assets-per-album: 3000
+    max-assets-per-guest: 500
+    uploader-text-version: uploader-v1
+  album:
+    ttl-days: 365
+  media:
+    signed-url-seconds: 3600
+  proxy:
+    python: ${APP_PROXY_PYTHON:python3}
+    script: ${APP_PROXY_SCRIPT:../tools/make_proxy.py}
+    timeout-seconds: 60
+    threads: 2
+  ai:
+    enabled: ${APP_AI_ENABLED:true}       # global kill switch
+    free-credits: 10                       # welcome grant; pricing/plans are a product decision, not code
+    max-attempts: 3
+    backoff-base-ms: 2000                  # retry after 2s, 4s, ...
+    concurrency: 2
+    poll-ms: 300
+    credits:
+      remove: 1
+      cutout: 1
+    route:                                 # provider preference per task (cheapest first)
+      remove: local
+      cutout: local
+    local:
+      enabled: true
+      url: ${APP_AI_WORKER_URL:http://localhost:8090}
+      token: ${APP_AI_WORKER_TOKEN:dev-worker-token}
+      # Self-hosted cost = measured duration x this rate. 0 until set from the real instance price.
+      cost-micros-per-second: ${APP_AI_LOCAL_COST_MICROS_PER_SECOND:0}
